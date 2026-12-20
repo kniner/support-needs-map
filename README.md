@@ -1,0 +1,15 @@
+# Support needs map
+
+A mental health tool that starts from the support someone needs instead of a diagnosis. Open `index.html` in a browser; no build or server needed.
+
+To check the suggestions after changing anything:
+
+```
+pip install playwright
+playwright install chromium
+python tests/personas.py
+```
+
+See `CLAUDE.md` for how it works, the scoring, the safety rules and open items.
+
+This is a reflection tool, not medical advice. The links between symptoms and supports are a draft that hasn't been reviewed by clinicians.
