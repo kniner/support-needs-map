@@ -12,7 +12,7 @@
       ? "I don't have it in me to organize this right now. Could you take the lead, starting with who to contact and when?"
       : 'I can do part of it, but I could use a hand. Is there one piece you could take on with me?') +
     (n === 'soon' ? " I'd like to do this today if we can." : ' Could we talk this week?');
-  const BG = B.flatMap(g => g[1]);
+  const BG = B.flatMap(g => g.clues);
   const $ = i => document.getElementById(i),
     KEY = 'support-map-2',
     blank = () => ({
@@ -47,9 +47,9 @@
     Array.isArray(d.f);
   let S = blank(),
     shown = 3; // how many cards are showing; "Show more" adds 3 at a time
-  const grp = a => GP.findIndex(g => g[1].includes(a)),
-    ar = () => S.k.flatMap(g => GP[g][1].filter(a => S.a.includes(a)));
-  const inArea = id => ar().filter(a => A[a][2].includes(id)),
+  const grp = a => GP.findIndex(g => g.areas.includes(a)),
+    ar = () => S.k.flatMap(g => GP[g].areas.filter(a => S.a.includes(a)));
+  const inArea = id => ar().filter(a => A[a].clues.includes(id)),
     live = () => S.c.filter(id => BG.includes(id) || inArea(id).length);
   // ===== Scoring =====
 
@@ -57,7 +57,7 @@
   const auto = a =>
     (3 - S.k.indexOf(grp(a))) * 2 +
     ((S.g[a] ?? -1) + 1) * 1.5 +
-    A[a][2].filter(id => S.c.includes(id)).length * 0.5;
+    A[a].clues.filter(id => S.c.includes(id)).length * 0.5;
   // ties go to whichever symptom was picked first
   const sorted = () =>
     ar()
@@ -88,23 +88,23 @@
       o = [];
     const top = ord()[0];
     ord().forEach(a => {
-      o.push({ k: 'a-' + a, t: A[a][0], l: A[a][1], m: mult(a), ar: 1, one: a === top });
-      A[a][2].forEach(id => {
+      o.push({ k: 'a-' + a, t: A[a].name, l: A[a].links, m: mult(a), ar: 1, one: a === top });
+      A[a].clues.forEach(id => {
         if (c.includes(id) && !seen.has(id)) {
           seen.add(id);
           o.push({
             k: id,
-            t: Q[id][0],
-            l: Q[id][1],
+            t: Q[id].text,
+            l: Q[id].links,
             m: Math.max(...inArea(id).map(mult)),
             one: inArea(id).includes(top),
           });
         }
       });
     });
-    S.d.forEach(k => o.push({ k: 'd-' + k, t: D[k][0], l: D[k][1], m: 1.5, ar: 1 }));
+    S.d.forEach(k => o.push({ k: 'd-' + k, t: D[k].text, l: D[k].links, m: 1.5, ar: 1 }));
     c.forEach(id => {
-      if (!seen.has(id)) o.push({ k: id, t: Q[id][0], l: Q[id][1], m: 1 });
+      if (!seen.has(id)) o.push({ k: id, t: Q[id].text, l: Q[id].links, m: 1 });
     });
     return o;
   }
@@ -138,7 +138,7 @@
   // a clue button
   const ck = id => {
     const on = S.c.includes(id);
-    return `<button data-c="${id}" aria-pressed="${on}" class="${on ? 'on' : ''}">${Q[id][0]}</button>`;
+    return `<button data-c="${id}" aria-pressed="${on}" class="${on ? 'on' : ''}">${Q[id].text}</button>`;
   };
   const shut = new Set();
   const tile = (at, k, t, i) =>
@@ -146,17 +146,17 @@
   function areas() {
     $('areas').innerHTML = GP.map((g, j) => {
       const i = S.k.indexOf(j);
-      return `<button data-k="${j}" aria-pressed="${i >= 0}" class="${i >= 0 ? 'on' : ''}"><span>${g[0]}<small>${g[1].map((a, n) => (n ? A[a][0].charAt(0).toLowerCase() + A[a][0].slice(1) : A[a][0])).join('; ')}</small></span><i>${i >= 0 ? i + 1 : ''}</i></button>`;
+      return `<button data-k="${j}" aria-pressed="${i >= 0}" class="${i >= 0 ? 'on' : ''}"><span>${g.name}<small>${g.areas.map((a, n) => (n ? A[a].name.charAt(0).toLowerCase() + A[a].name.slice(1) : A[a].name)).join('; ')}</small></span><i>${i >= 0 ? i + 1 : ''}</i></button>`;
     }).join('');
     $('picked').hidden = S.k.length < 2;
     $('order').innerHTML = S.k
       .map(
         (g, i) =>
-          `<div><span>${i + 1}. ${GP[g][0]}</span>${i ? `<button data-up="${i}" aria-label="Move ${GP[g][0]} up to ${i}">Move up</button>` : ''}</div>`,
+          `<div><span>${i + 1}. ${GP[g].name}</span>${i ? `<button data-up="${i}" aria-label="Move ${GP[g].name} up to ${i}">Move up</button>` : ''}</div>`,
       )
       .join('');
     $('doing').innerHTML = Object.keys(D)
-      .map(k => tile('d', k, D[k][0], S.d.indexOf(k)))
+      .map(k => tile('d', k, D[k].text, S.d.indexOf(k)))
       .join('');
   }
   function fit() {
@@ -164,16 +164,16 @@
     $('fitbox').hidden = !rank().length;
     $('fit').innerHTML = XG.map(
       g =>
-        `<b>${g[0]}</b><div class="row">${g[1]
+        `<b>${g.question}</b><div class="row">${g.options
           .map(k => {
             const on = S.x.includes(k);
-            return `<button data-x="${k}" aria-pressed="${on}" class="${on ? 'on' : ''}">${X[k][0]}</button>`;
+            return `<button data-x="${k}" aria-pressed="${on}" class="${on ? 'on' : ''}">${X[k].label}</button>`;
           })
           .join('')}</div>`,
     ).join('');
-    const t = S.x.filter(k => X[k][1]);
+    const t = S.x.filter(k => X[k].tip);
     $('tips').hidden = !t.length;
-    $('tl').innerHTML = t.map(k => `<li style="margin:6px 0">${X[k][1]}</li>`).join('');
+    $('tl').innerHTML = t.map(k => `<li style="margin:6px 0">${X[k].tip}</li>`).join('');
   }
   // which roadblock list a support's card shows, if any
   const rbOf = n =>
@@ -187,10 +187,10 @@
     )
       .map(
         k =>
-          `<button data-rb="${k}" data-n="${n}" aria-pressed="${on.includes(k)}" class="${on.includes(k) ? 'on' : ''}">${L[k][0]}</button>`,
+          `<button data-rb="${k}" data-n="${n}" aria-pressed="${on.includes(k)}" class="${on.includes(k) ? 'on' : ''}">${L[k].label}</button>`,
       )
       .join('')}</div>
- ${on.length ? `<ul style="margin:10px 0 0;padding-left:20px">${on.map(k => `<li class="soft" style="margin:4px 0">${typeof L[k][1] === 'function' ? L[k][1](n, S) : L[k][1]}</li>`).join('')}</ul>` : ''}
+ ${on.length ? `<ul style="margin:10px 0 0;padding-left:20px">${on.map(k => `<li class="soft" style="margin:4px 0">${typeof L[k].tip === 'function' ? L[k].tip(n, S) : L[k].tip}</li>`).join('')}</ul>` : ''}
  <label for="ez-${n}">What would make it easier?</label><textarea id="ez-${n}" data-ez="${n}" rows="2">${esc(S.ez[n] || '')}</textarea></div>`;
   }
   const medNote = n =>
@@ -211,7 +211,7 @@
     if (x.includes('peer')) w.ppl += 2;
     if (x.includes('self')) w.small += 1;
     const o = Object.keys(DG).sort((a, b) => w[b] - w[a]);
-    return `<details><summary>More ways to get help with the basics</summary><div style="padding-bottom:14px">${o.map(k => `<b style="margin:12px 0 4px">${DG[k][0]}</b><ul style="margin:0;padding-left:20px">${DG[k][1].map(t => `<li style="margin:4px 0">${t}</li>`).join('')}</ul>`).join('')}<p class="soft" style="margin-top:10px">What's available, and who qualifies, varies by state and county.</p></div></details>`;
+    return `<details><summary>More ways to get help with the basics</summary><div style="padding-bottom:14px">${o.map(k => `<b style="margin:12px 0 4px">${DG[k].heading}</b><ul style="margin:0;padding-left:20px">${DG[k].ideas.map(t => `<li style="margin:4px 0">${t}</li>`).join('')}</ul>`).join('')}<p class="soft" style="margin-top:10px">What's available, and who qualifies, varies by state and county.</p></div></details>`;
   }
   const tip = n => (rbUI(n) ? tip0(n) + rbUI(n) : tip0(n));
   // what the answers to "Have you tried this?" and "How did it go?" lead to
@@ -239,15 +239,15 @@
   };
   const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   // someone has said they aren't safe now: named people may be the risk, so names stay off every support
-  const danger = () => live().some(id => Q[id][1].now);
+  const danger = () => live().some(id => Q[id].links.now);
   // a support's steps, helpers and checks after barriers and preferences
   function suit(n) {
     const q = N[n],
       has = k => S.x.includes(k),
       u = URG.includes(n);
-    let s = q[2],
-      w = [...q[3]],
-      c = [...q[4]];
+    let s = q.steps,
+      w = [...q.helpers],
+      c = [...q.check];
     const nm = S.f[0].trim();
     if (nm && !danger()) w.unshift('Someone you named: ' + esc(nm));
     if (has('nrg') && !u) s = s.slice(0, 1);
@@ -272,10 +272,10 @@
     $('detail').innerHTML = S.k
       .map(
         (g, i) =>
-          `<div><h3>${i + 1}. ${GP[g][0]}</h3><div class="row">${GP[g][1]
+          `<div><h3>${i + 1}. ${GP[g].name}</h3><div class="row">${GP[g].areas
             .map(a => {
               const on = S.a.includes(a);
-              return `<button data-s="${a}" aria-pressed="${on}" class="${on ? 'on' : ''}">${A[a][0]}</button>`;
+              return `<button data-s="${a}" aria-pressed="${on}" class="${on ? 'on' : ''}">${A[a].name}</button>`;
             })
             .join('')}</div></div>`,
       )
@@ -284,11 +284,11 @@
     $('about').innerHTML = ar()
       .map(
         a =>
-          `<details class="one" data-o="${a}" ${shut.has(a) ? '' : 'open'}><summary>${A[a][0]}</summary><div><b>How often does it get in the way?</b><div class="row">${GR.map((t, n) => `<button data-g="${n}" data-a="${a}" aria-pressed="${S.g[a] === n}" class="${S.g[a] === n ? 'on' : ''}">${t}</button>`).join('')}</div><b>What's it like?</b><div class="row">${A[a][2].map(ck).join('')}</div></div></details>`,
+          `<details class="one" data-o="${a}" ${shut.has(a) ? '' : 'open'}><summary>${A[a].name}</summary><div><b>How often does it get in the way?</b><div class="row">${GR.map((t, n) => `<button data-g="${n}" data-a="${a}" aria-pressed="${S.g[a] === n}" class="${S.g[a] === n ? 'on' : ''}">${t}</button>`).join('')}</div><b>What's it like?</b><div class="row">${A[a].clues.map(ck).join('')}</div></div></details>`,
       )
       .join('');
     $('back').innerHTML = B.map(
-      g => `<div><b>${g[0]}</b><div class="row">${g[1].map(ck).join('')}</div></div>`,
+      g => `<div><b>${g.name}</b><div class="row">${g.clues.map(ck).join('')}</div></div>`,
     ).join('');
   }
   const ul = a => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`,
@@ -321,18 +321,18 @@
               : lv && ASK[o.n]
                 ? `<div style="margin-top:14px"><b>A message you could send</b><p class="soft" style="margin:4px 0 10px">${note(o.n, lv)}</p><button data-m="${o.n}">Copy message</button> <span class="soft" role="status"></span></div>`
                 : '';
-        return `<article class="card" id="n-${o.n}"><header><h3>${n[0]}</h3><p style="margin-top:6px">${n[1]}</p><p class="soft" style="margin-top:4px">Because you chose: ${o.by.join('; ')}${S.tr[o.n] === 2 && S.rs[o.n] === 0 ? '; and it helped before' : ''}</p>${medNote(o.n)}</header>
+        return `<article class="card" id="n-${o.n}"><header><h3>${n.name}</h3><p style="margin-top:6px">${n.meaning}</p><p class="soft" style="margin-top:4px">Because you chose: ${o.by.join('; ')}${S.tr[o.n] === 2 && S.rs[o.n] === 0 ? '; and it helped before' : ''}</p>${medNote(o.n)}</header>
  <div class="lvl"><b style="margin-bottom:8px">How much support do you want?</b><div class="row">${btn('h', o.n, H, S.h[o.n])}</div>${msg}</div>
  ${lv > 0 ? who + now : now + who}<div><b>Worth checking</b>${ul(z.c)}</div>${o.n === 'daily' ? dailyMore() : ''}
- <div>${n[6] ? `<b style="margin:0 0 8px">Have you tried this?</b><div class="row">${btn('tr', o.n, TR, S.tr[o.n] ?? 0)}</div>${S.tr[o.n] ? `<b style="margin:14px 0 8px">How ${S.tr[o.n] === 1 ? 'is it going' : 'did it go'}?</b><div class="row">${btn('rs', o.n, RS[S.tr[o.n] - 1], S.rs[o.n])}</div>${tip(o.n)}` : ''}` : ''}</div>
- <details><summary>Labels someone might use</summary><p class="soft">${n[5]}. You don't need one to start with support. A label can still help with insurance, work or school adjustments, and some treatments.</p></details></article>`;
+ <div>${n.alone ? `<b style="margin:0 0 8px">Have you tried this?</b><div class="row">${btn('tr', o.n, TR, S.tr[o.n] ?? 0)}</div>${S.tr[o.n] ? `<b style="margin:14px 0 8px">How ${S.tr[o.n] === 1 ? 'is it going' : 'did it go'}?</b><div class="row">${btn('rs', o.n, RS[S.tr[o.n] - 1], S.rs[o.n])}</div>${tip(o.n)}` : ''}` : ''}</div>
+ <details><summary>Labels someone might use</summary><p class="soft">${n.labels}. You don't need one to start with support. A label can still help with insurance, work or school adjustments, and some treatments.</p></details></article>`;
       })
       .join('');
     $('keepbox').hidden = !S.keep.length;
     $('keepl').innerHTML = S.keep
       .map(
         n =>
-          `<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0"><span>${N[n][0]}</span><button data-back="${n}">Put it back</button></li>`,
+          `<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0"><span>${N[n].name}</span><button data-back="${n}">Put it back</button></li>`,
       )
       .join('');
     $('more').hidden = r.length < 4;
@@ -377,7 +377,9 @@
       .map(d => `<span data-k="${d.k}" class="${d.ar ? 'ar' : ''}">${d.t}</span>`)
       .join('');
     $('to').innerHTML = r
-      .map((o, i) => `<button data-n="${o.n}" class="${i < 3 ? '' : 'low'}">${N[o.n][0]}</button>`)
+      .map(
+        (o, i) => `<button data-n="${o.n}" class="${i < 3 ? '' : 'low'}">${N[o.n].name}</button>`,
+      )
       .join('');
     lines();
   }
@@ -402,7 +404,7 @@
     $('rank').innerHTML = o
       .map(
         (a, i) =>
-          `<li data-a="${a}"><span class="hd" aria-hidden="true">${grip}</span><span class="n">${i + 1}</span><span class="t">${A[a][0]}<small>${GP[grp(a)][0]}${S.g[a] !== undefined ? ' · ' + GR[S.g[a]].toLowerCase() : ''}</small></span><button data-mv="-1" aria-label="Move ${A[a][0]} up" ${i ? '' : 'disabled'}>↑</button><button data-mv="1" aria-label="Move ${A[a][0]} down" ${i < o.length - 1 ? '' : 'disabled'}>↓</button></li>`,
+          `<li data-a="${a}"><span class="hd" aria-hidden="true">${grip}</span><span class="n">${i + 1}</span><span class="t">${A[a].name}<small>${GP[grp(a)].name}${S.g[a] !== undefined ? ' · ' + GR[S.g[a]].toLowerCase() : ''}</small></span><button data-mv="-1" aria-label="Move ${A[a].name} up" ${i ? '' : 'disabled'}>↑</button><button data-mv="1" aria-label="Move ${A[a].name} down" ${i < o.length - 1 ? '' : 'disabled'}>↓</button></li>`,
       )
       .join('');
   }
@@ -544,7 +546,7 @@
       i = o.indexOf(a),
       j = i + +b.dataset.mv;
     [o[i], o[j]] = [o[j], o[i]];
-    setOrder(o, a, `${A[a][0]} is now number ${j + 1}.`);
+    setOrder(o, a, `${A[a].name} is now number ${j + 1}.`);
   };
   $('resort').onclick = () => {
     S.man = 0;
@@ -597,7 +599,7 @@
       o = ord().filter(x => x !== a),
       i = to === 'end' ? o.length : o.indexOf(to.dataset.a);
     o.splice(i, 0, a);
-    if (o.join() !== ord().join()) setOrder(o, null, `${A[a][0]} is now number ${i + 1}.`);
+    if (o.join() !== ord().join()) setOrder(o, null, `${A[a].name} is now number ${i + 1}.`);
   };
   addEventListener('pointerup', drop);
   addEventListener('pointercancel', drop);
@@ -733,30 +735,30 @@
       ...(S.u ? ['', 'SAFETY: having thoughts of self-harm or not wanting to be here.'] : []),
       ...(S.k.length ? ['', 'What feels hardest, biggest priority first:'] : []),
       ...S.k.flatMap((g, i) => [
-        `${i + 1}. ${GP[g][0]}`,
-        ...GP[g][1]
+        `${i + 1}. ${GP[g].name}`,
+        ...GP[g].areas
           .filter(a => S.a.includes(a))
           .flatMap(a => [
-            `   - ${A[a][0]}${S.g[a] !== undefined ? ' (' + GR[S.g[a]].toLowerCase() + ')' : ''}`,
-            ...A[a][2].filter(id => S.c.includes(id)).map(id => '      - ' + Q[id][0]),
+            `   - ${A[a].name}${S.g[a] !== undefined ? ' (' + GR[S.g[a]].toLowerCase() + ')' : ''}`,
+            ...A[a].clues.filter(id => S.c.includes(id)).map(id => '      - ' + Q[id].text),
           ]),
       ]),
       ...(S.f[2] ? ['', 'Also affecting me: ' + S.f[2]] : []),
       ...(S.d.length
-        ? ['', 'Hardest to do: ' + S.d.map(k => D[k][0].toLowerCase()).join('; ')]
+        ? ['', 'Hardest to do: ' + S.d.map(k => D[k].text.toLowerCase()).join('; ')]
         : []),
       ...(BG.some(id => S.c.includes(id))
-        ? ['', 'Background:', ...BG.filter(id => S.c.includes(id)).map(id => '- ' + Q[id][0])]
+        ? ['', 'Background:', ...BG.filter(id => S.c.includes(id)).map(id => '- ' + Q[id].text)]
         : []),
       ...(S.f[0] ? ['', 'People I can lean on: ' + S.f[0]] : []),
       ...XG.flatMap(g => {
-        const l = g[1].filter(k => S.x.includes(k));
-        return l.length ? ['', g[0] + ' ' + l.map(k => X[k][0]).join('; ')] : [];
+        const l = g.options.filter(k => S.x.includes(k));
+        return l.length ? ['', g.question + ' ' + l.map(k => X[k].label).join('; ')] : [];
       }),
       ...(S.f[3] ? ['', 'Please respect: ' + S.f[3]] : []),
       ...(S.f[1] ? ['', 'Better would look like: ' + S.f[1]] : []),
       ...(ord().length
-        ? ['', 'Symptoms, biggest impact first:', ...ord().map((a, i) => `${i + 1}. ${A[a][0]}`)]
+        ? ['', 'Symptoms, biggest impact first:', ...ord().map((a, i) => `${i + 1}. ${A[a].name}`)]
         : []),
       ...(() => {
         const all = Object.keys(S.tr).filter(n => S.tr[n] && N[n]),
@@ -770,12 +772,12 @@
                     const L = rbOf(n),
                       k = L ? (S.rb[n] || []).filter(x => L[x]) : [];
                     return [
-                      '- ' + N[n][0],
+                      '- ' + N[n].name,
                       ...(k.length
                         ? [
                             '  ' +
                               (L === STOP ? 'Stopped because: ' : 'Hard because: ') +
-                              k.map(x => L[x][0].toLowerCase()).join('; '),
+                              k.map(x => L[x].label.toLowerCase()).join('; '),
                           ]
                         : []),
                       ...(L && S.ez[n]?.trim() ? ['  Easier if: ' + S.ez[n].trim()] : []),
@@ -800,7 +802,7 @@
         .slice(0, 3)
         .flatMap(o => [
           '- ' +
-            N[o.n][0] +
+            N[o.n].name +
             (S.h[o.n] !== undefined ? ' (' + H[S.h[o.n]] + ')' : '') +
             (S.tr[o.n]
               ? ', ' +
@@ -815,7 +817,7 @@
             'Also: ' +
               rank()
                 .slice(3)
-                .map(o => N[o.n][0])
+                .map(o => N[o.n].name)
                 .join(', '),
           ]
         : []),

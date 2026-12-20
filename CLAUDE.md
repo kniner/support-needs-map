@@ -33,15 +33,17 @@ Formatting: Prettier with `--print-width 100 --single-quote --arrow-parens avoid
 
 ## Data model (`data.js`)
 
-- `N` supports: `[name, meaning, start-now steps, who could help, worth checking, labels, canTryAlone]`
-- `Q` clues: `[text, {support: weight 1–3}]`
-- `A` symptom areas: `[name, base links, clue ids]`
-- `GP` the 6 categories → area ids
-- `D` "hardest to do" items → links
-- `B` / `BG` background clue groups
-- `X` / `XG` "Make it fit you" options (barriers, preferences, history), with tips
-- `RB` / `STOP` roadblocks for "What got in the way of doing it?" / "What made you stop?"
-- `DG` extra options on "Hands-on daily help", ordered by the person's answers
+Every entry has named fields; the comment above each list in `data.js` says what each field shows.
+
+- `N` supports: `{name, meaning, steps, helpers, check, labels, alone}` (`alone` 1 = can be tried alone)
+- `Q` clues: `{text, links: {support: weight 1–3}}`
+- `A` symptom areas: `{name, links, clues}`
+- `GP` the 6 categories: `[{name, areas}]` (position matters: saved `k` stores indexes)
+- `D` "hardest to do" items: `{text, links}`
+- `B` background clue groups `[{name, clues}]`; `BG` (in `app.js`) is all their clue ids
+- `X` "Make it fit you" options `{label, tip?}`; `XG` groups them `[{question, options}]`
+- `RB` / `STOP` roadblocks for "What got in the way of doing it?" / "What made you stop?": `{label, tip}`, where `tip` may be a function `(support id, S)`
+- `DG` extra options on "Hands-on daily help", ordered by the person's answers: `{heading, ideas}`
 - `ASK` plain-language phrases for the "message you could send"
 - `URG`, `PIN`, `MED`, `THER`, `CLIN` groups of supports that safety rules and tips apply to
 - `GR`, `H`, `TR`, `RS`, `T` answer wording
@@ -82,4 +84,3 @@ Saved state `S` lives in localStorage under `support-map-2` (older `support-map-
 - Children/teens need a separate version
 - Non-US numbers and services
 - Legal/clinical-governance review of the disclaimer before sharing publicly
-- Entries in `data.js` are positional arrays (`N[id][2]` = start-now steps). Named fields would read better for reviewers but touch most of `app.js`
