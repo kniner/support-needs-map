@@ -6,8 +6,15 @@ Built for anyone (not one person). Adults, US-focused for phone numbers and serv
 
 ## Files
 
-- `index.html`: the whole app. One self-contained page: HTML, CSS and a single script block at the end. No build step.
-- `tests/personas.py`: Playwright runner. Loads made-up people into localStorage and prints each one's top three supports, the rest of the ranking and any warnings shown. Run after any change to weights or rules.
+No build step: open `index.html` in a browser, straight from disk.
+
+- `index.html`: the page markup. Loads the three files below.
+- `style.css`: all styling.
+- `data.js`: content and weights only (supports, clues, symptom areas, options, wording, safety groups). This is the file for clinical review. Uses top-level `var` so the lists are globals that `app.js` reads.
+- `app.js`: the logic (scoring, building the page, events, saving), wrapped in a block so its names stay private. Sections are marked with `// ===== ... =====` comments.
+- `tests/personas.py`: Playwright runner. Loads made-up people into localStorage and prints each one's top three supports, the rest of the ranking and any warnings shown. Run after any change to weights or rules. Set `CHROMIUM=/path/to/chrome` to use a browser that's already installed.
+
+Formatting: Prettier with `--print-width 100 --single-quote --arrow-parens avoid` on `app.js`, `data.js` and `style.css`.
 
 ## Page flow (top to bottom)
 
@@ -19,12 +26,12 @@ Built for anyone (not one person). Adults, US-focused for phone numbers and serv
 6. **What's hardest to do?** Up to 3 daily-life areas (WHODAS-style)
 7. Optional background (timeline, body and medicine, life now, what helped)
 8. **Make it fit you** Barriers to *getting* help, preferred kinds of support, therapy/medicine history, "Who could you lean on?" names. Changes the cards below.
-9. **Three places to start** Cards, plus a "Keep doing" list and "Show N more"
+9. **Three places to start** Cards, plus a "Keep doing" list and "Show 3 more" (adds three cards at a time)
 10. **For your summary** Two free-text boxes that only go into the copied summary
 11. **Your map** Lines from answers (left) to supports (right), top three brightest
 12. **About this tool** Full disclaimer
 
-## Data model (in the script)
+## Data model (`data.js`)
 
 - `N` supports: `[name, meaning, start-now steps, who could help, worth checking, labels, canTryAlone]`
 - `Q` clues: `[text, {support: weight 1–3}]`
@@ -36,6 +43,8 @@ Built for anyone (not one person). Adults, US-focused for phone numbers and serv
 - `RB` / `STOP` roadblocks for "What got in the way of doing it?" / "What made you stop?"
 - `DG` extra options on "Hands-on daily help", ordered by the person's answers
 - `ASK` plain-language phrases for the "message you could send"
+- `URG`, `PIN`, `MED`, `THER`, `CLIN` groups of supports that safety rules and tips apply to
+- `GR`, `H`, `TR`, `RS`, `T` answer wording
 
 Saved state `S` lives in localStorage under `support-map-2` (older `support-map-1` answers are migrated). Key fields: `k` ranked categories, `a` picked areas, `g` frequency per area, `c` clues, `o`/`man` manual impact order, `d` hardest-to-do, `x` fit answers, `h` support level per support, `tr`/`rs` tried status and result, `skip`, `keep`, `rb` roadblocks, `ez` "what would make it easier", `f` free-text boxes, `u` self-harm flag. Any change to stored keys must keep old saves loading (see `start()`).
 
@@ -69,9 +78,8 @@ Saved state `S` lives in localStorage under `support-map-2` (older `support-map-
 - Clinician review of every link and weight (highest priority)
 - Possible "Safety plan" support when the self-harm flag is set
 - "Hands-on daily help" may be over-weighted via "Looking after myself"
-- "Show more" reveals up to 12 at once; consider 3 at a time
 - One question per screen on phones may suit people who are struggling
 - Children/teens need a separate version
 - Non-US numbers and services
 - Legal/clinical-governance review of the disclaimer before sharing publicly
-- Consider splitting data (`N`, `Q`, `A`, …) into its own file for easier review
+- Entries in `data.js` are positional arrays (`N[id][2]` = start-now steps). Named fields would read better for reviewers but touch most of `app.js`

@@ -2,6 +2,10 @@
 
 A mental health tool that starts from the support someone needs instead of a diagnosis. Open `index.html` in a browser; no build or server needed.
 
+- `data.js`: all the content and the weights linking answers to supports (start here to review)
+- `app.js`: the logic
+- `style.css`, `index.html`: look and layout
+
 To check the suggestions after changing anything:
 
 ```

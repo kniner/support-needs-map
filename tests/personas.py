@@ -1,6 +1,7 @@
-import json, pathlib
+import json, os, pathlib
 PAGE=(pathlib.Path(__file__).resolve().parent.parent/'index.html').as_uri()
 # Run: pip install playwright && playwright install chromium && python tests/personas.py
+# To use a Chromium that's already installed: CHROMIUM=/path/to/chrome python tests/personas.py
 # Prints each made-up person's top three supports, the rest of the ranking, and any warnings shown.
 from playwright.sync_api import sync_playwright as P
 base=dict(k=[],a=[],g={},c=[],d=[],x=[],h={},t={},u=0,f=['','','',''],o=[],man=0,skip=[],keep=[],tr={},rs={},rb={},ez={})
@@ -22,7 +23,7 @@ P_=[
 ('New voices, no sleep',dict(k=[3,1],a=['per','sleep'],c=['newp','scary','nosl','insom'],d=['care'])),
 ]
 with P() as p:
- b=p.chromium.launch();g=b.new_page(viewport={'width':390,'height':844});g.on('pageerror',lambda e:print('ERR',e))
+ b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None);g=b.new_page(viewport={'width':390,'height':844});g.on('pageerror',lambda e:print('ERR',e))
  g.route('**/*googleapis*',lambda r:r.abort());g.goto(PAGE,wait_until='domcontentloaded')
  for name,s in P_:
   st={**base,**s};g.evaluate("s=>localStorage.setItem('support-map-2',JSON.stringify(s))",st);g.reload(wait_until='domcontentloaded')
