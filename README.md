@@ -1,6 +1,8 @@
 # Support needs map
 
-A mental health tool that starts from the support someone needs instead of a diagnosis. Open `index.html` in a browser; no build or server needed.
+A mental health tool that starts from the support someone needs instead of a diagnosis.
+
+Live site: https://kniner.github.io/support-needs-map/ Open `index.html` in a browser; no build or server needed.
 
 - `data.js`: all the content and the weights linking answers to supports (start here to review)
 - `app.js`: the logic
